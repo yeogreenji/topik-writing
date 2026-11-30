@@ -80,6 +80,8 @@ ul.issues li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;alig
 .tips summary{cursor:pointer;color:var(--ink);font-weight:500}
 .tips table{border-collapse:collapse;width:100%;margin-top:8px}
 .tips td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}
+.timer{display:inline-flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums;font-weight:700}
+.tbtn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 10px;border-radius:4px;cursor:pointer}
 .cta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;border:2px solid var(--rule);border-radius:4px;padding:12px 16px;color:var(--ink);text-decoration:none;background:var(--panel)}
 .cta:hover{border-color:var(--accent)}
 .cta span{color:var(--rule);font-weight:700}
@@ -119,6 +121,14 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);paddin
         <button id="btn-next"></button>
         <button id="btn-clear"></button>
       </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Mode">
+          <button id="m-pbt" data-m="pbt" aria-pressed="true">PBT 원고지</button>
+          <button id="m-ibt" data-m="ibt" aria-pressed="false">IBT</button>
+        </div>
+        <span class="timer"><span id="tm" aria-live="off">50:00</span> <button id="btn-timer" class="tbtn"></button> <button id="btn-treset" class="tbtn">↺</button></span>
+      </div>
+      <p class="legend" id="ibt-note" hidden></p>
       <div class="meter">
         <div class="nums"><span id="t-len">원고지 칸</span><span id="len-v"></span></div>
         <div class="bar"><div class="band" id="band"></div><div class="fill" id="fill"></div></div>
@@ -235,7 +245,7 @@ window.TopikCheck={layout:layout,check:check,sentences:sentences,paragraphs:para
 /* ---------- i18n ---------- */
 var T={
  ko:{title:"TOPIK 쓰기 원고지 점검기",sub:"53·54번 답안을 붙여 넣으면 원고지 칸 수, 문어체 종결, 구어 표현, 문단 구성을 바로 점검합니다.",
-  q:"문항",len:"원고지 칸",chars:"글자(공백 제외)",sent:"문장",para:"문단",iss:"고칠 곳",check:"점검 결과",paper:"원고지 미리보기",cols:"한 줄 칸 수",
+  tstart:"타이머 시작",tpause:"일시정지",ibtnote:"IBT 모드: 원고지 대신 타자로 작성합니다. 글자 수는 공백 포함으로 셉니다. 공식 안내문에는 IBT 쓰기 3문항·50분만 명시되어 있고 분량 숫자는 시험 화면 안내를 따르세요.",lenibt:"글자(공백 포함)",q:"문항",len:"원고지 칸",chars:"글자(공백 제외)",sent:"문장",para:"문단",iss:"고칠 곳",check:"점검 결과",paper:"원고지 미리보기",cols:"한 줄 칸 수",
   legend:"문단 첫 칸 들여쓰기, 줄 첫머리 띄어쓰기 생략, 숫자·영문은 두 자를 한 칸에 적는 규칙을 적용했습니다. 실제 답안지 칸 수와 다를 수 있으니 길이는 범위 안에서 여유를 두세요.",
   tips:"54번에 자주 쓰는 문어체 연결 표현",cta:"다음 단계: 54번 자체 연습 문제 12개 + 600~700자 모범답안 PDF ($9)",foot:"무료 도구입니다. 입력한 글은 이 브라우저에만 저장되고 어디로도 전송되지 않습니다. 기출 문제가 아닌 자체 제작 연습 문제를 사용합니다. TOPIK은 국립국제교육원이 주관하는 시험이며 이 도구는 공식 도구가 아닙니다.",
   sample:"예시 답안 넣기",next:"다른 연습 문제",clear:"지우기",empty:"답안을 입력하면 점검 결과가 여기에 나옵니다.",
@@ -253,7 +263,7 @@ var T={
      jamo:function(){return "자음·모음만 쓴 글자가 있습니다(예: ㅋ, ㅠ). 지워 주세요.";},
      symbols:function(){return "~, !!, ㅋㅋ 같은 기호는 답안에 쓰지 않습니다.";}}},
  en:{title:"TOPIK Writing Manuscript Checker",sub:"Paste your Q53 or Q54 answer to check manuscript-grid length, formal endings, spoken expressions and paragraphing instantly.",
-  q:"Question",len:"Grid cells",chars:"Characters (no spaces)",sent:"Sentences",para:"Paragraphs",iss:"To fix",check:"Results",paper:"Manuscript preview",cols:"Cells per line",
+  tstart:"Start timer",tpause:"Pause",ibtnote:"IBT mode: you type instead of using manuscript paper, and characters are counted with spaces. The official guide states 3 writing questions in 50 minutes; follow the on-screen length guidance in the real test.",lenibt:"Characters (with spaces)",q:"Question",len:"Grid cells",chars:"Characters (no spaces)",sent:"Sentences",para:"Paragraphs",iss:"To fix",check:"Results",paper:"Manuscript preview",cols:"Cells per line",
   legend:"Rules applied: indent the first cell of each paragraph, drop a space at the start of a line, two digits or Latin letters share one cell. The real answer sheet may differ, so keep a margin inside the range.",
   tips:"Formal connectors that work well in Q54",cta:"Next step: 12 original Q54 prompts with 600–700-character model answers, PDF ($9)",foot:"Free tool. Your text stays in this browser and is never sent anywhere. Practice prompts are original, not past exam questions. TOPIK is run by Korea's National Institute for International Education; this tool is not official.",
   sample:"Load sample answer",next:"Another prompt",clear:"Clear",empty:"Results appear here once you type an answer.",
@@ -271,7 +281,7 @@ var T={
      jamo:function(){return "Stand-alone consonants or vowels found (e.g. ㅋ, ㅠ). Remove them.";},
      symbols:function(){return "Symbols such as ~, !! or ㅋㅋ do not belong in an exam answer.";}}},
  vi:{title:"Công cụ kiểm tra bài viết TOPIK",sub:"Dán bài câu 53 hoặc 54 để kiểm tra ngay số ô giấy kẻ, đuôi câu văn viết, từ khẩu ngữ và bố cục đoạn văn.",
-  q:"Câu hỏi",len:"Số ô",chars:"Ký tự (không tính dấu cách)",sent:"Câu",para:"Đoạn",iss:"Cần sửa",check:"Kết quả",paper:"Xem trước giấy kẻ ô",cols:"Số ô mỗi dòng",
+  tstart:"Bắt đầu",tpause:"Tạm dừng",ibtnote:"Chế độ IBT: gõ bàn phím thay cho giấy kẻ ô, đếm ký tự có dấu cách. Hướng dẫn chính thức ghi 3 câu viết trong 50 phút; độ dài hãy theo hướng dẫn trên màn hình khi thi.",lenibt:"Ký tự (có dấu cách)",q:"Câu hỏi",len:"Số ô",chars:"Ký tự (không tính dấu cách)",sent:"Câu",para:"Đoạn",iss:"Cần sửa",check:"Kết quả",paper:"Xem trước giấy kẻ ô",cols:"Số ô mỗi dòng",
   legend:"Quy tắc: lùi một ô đầu mỗi đoạn, bỏ dấu cách ở đầu dòng, hai chữ số hoặc chữ Latinh viết chung một ô. Phiếu trả lời thật có thể khác, hãy chừa khoảng an toàn trong giới hạn.",
   tips:"Cụm nối văn viết thường dùng ở câu 54",cta:"Bước tiếp theo: 12 đề câu 54 tự biên soạn kèm bài mẫu 600–700 ký tự, PDF ($9)",foot:"Công cụ miễn phí. Bài viết chỉ lưu trong trình duyệt này và không gửi đi đâu. Đề luyện tập do chúng tôi tự soạn, không phải đề thi cũ. TOPIK do Viện Giáo dục Quốc tế Quốc gia Hàn Quốc tổ chức; công cụ này không phải công cụ chính thức.",
   sample:"Nạp bài mẫu",next:"Đề khác",clear:"Xóa",empty:"Kết quả sẽ hiện ở đây khi bạn nhập bài.",
@@ -289,7 +299,7 @@ var T={
      jamo:function(){return "Có phụ âm hoặc nguyên âm đứng riêng (ví dụ ㅋ, ㅠ). Hãy xóa.";},
      symbols:function(){return "Không dùng ký hiệu như ~, !!, ㅋㅋ trong bài thi.";}}},
  ja:{title:"TOPIK作文 原稿用紙チェッカー",sub:"53・54番の答案を貼り付けると、原稿用紙のマス数、書き言葉の文末、話し言葉、段落構成をすぐに確認できます。",
-  q:"問題",len:"マス数",chars:"文字数(空白除く)",sent:"文",para:"段落",iss:"要修正",check:"チェック結果",paper:"原稿用紙プレビュー",cols:"1行のマス数",
+  tstart:"タイマー開始",tpause:"一時停止",ibtnote:"IBTモード: 原稿用紙ではなくタイピングで書き、文字数は空白込みで数えます。公式案内では作文3問・50分とだけ明記されています。分量は試験画面の案内に従ってください。",lenibt:"文字数(空白込み)",q:"問題",len:"マス数",chars:"文字数(空白除く)",sent:"文",para:"段落",iss:"要修正",check:"チェック結果",paper:"原稿用紙プレビュー",cols:"1行のマス数",
   legend:"段落の最初は1マス空け、行頭の空白は省略、数字・英字は2文字で1マスのルールを適用しています。実際の答案用紙と異なる場合があるので、範囲内に余裕を持たせてください。",
   tips:"54番でよく使う書き言葉の接続表現",cta:"次のステップ: 54番オリジナル問題12題＋600〜700字の模範解答PDF($9)",foot:"無料ツールです。入力した文章はこのブラウザにのみ保存され、外部には送信されません。練習問題は過去問ではなく独自に作成したものです。TOPIKは韓国国立国際教育院が実施する試験で、本ツールは公式ツールではありません。",
   sample:"例文を入れる",next:"別の練習問題",clear:"消去",empty:"答案を入力するとここに結果が表示されます。",
@@ -325,7 +335,11 @@ var SAMPLE={
 };
 
 /* ---------- UI ---------- */
-var state={lang:"ko",q:"54",p:{"54":0,"53":0},cols:20};
+var state={lang:"ko",q:"54",p:{"54":0,"53":0},cols:20,mode:"pbt"};
+var timer={left:3000,run:false,h:null};
+function fmt(n){return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
+function tick(){ if(timer.left>0){timer.left--;} else {stopT();} document.getElementById("tm").textContent=fmt(timer.left); }
+function stopT(){timer.run=false;clearInterval(timer.h);timer.h=null;}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
 function $(id){return document.getElementById(id);}
 function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;}}
@@ -339,9 +353,17 @@ function applyLang(){
 }
 function render(){
   var t=T[state.lang], text=$("answer").value, q=state.q, r=RANGE[q];
-  document.querySelectorAll(".seg button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.q===q));});
+  document.querySelectorAll("[data-q]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.q===q));});
   $("prompt").innerHTML=PROMPTS[q][state.p[q]%PROMPTS[q].length];
   var res=check(text,q);
+  var ibt=state.mode==="ibt";
+  if(ibt && res.issues.length){ res.cells=text.replace(/\r?\n/g,"").length; var n=res.cells;
+    res.issues=res.issues.map(function(i){ if(i.code==="short"||i.code==="long"||i.code==="lenok"){ return {level:n<r[0]||n>r[1]?"bad":"good",code:n<r[0]?"short":(n>r[1]?"long":"lenok"),n:n,min:r[0],max:r[1]}; } return i; }); }
+  $("t-len").textContent=ibt?t.lenibt:t.len;
+  $("ibt-note").hidden=!ibt; $("ibt-note").textContent=t.ibtnote;
+  document.querySelectorAll("#t-paper,.paperwrap,#t-legend").forEach(function(el){el.hidden=ibt;}); $("cols").parentNode.hidden=ibt;
+  document.querySelectorAll("[data-m]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.m===state.mode));});
+  $("btn-timer").textContent=timer.run?t.tpause:t.tstart;
   $("len-v").textContent=res.cells+" / "+r[0]+"–"+r[1];
   var max=r[1]*1.15;
   $("band").style.left=(r[0]/max*100)+"%";$("band").style.width=((r[1]-r[0])/max*100)+"%";
@@ -374,8 +396,11 @@ function render(){
   store("topik-draft-"+q,text);
 }
 document.querySelectorAll(".lang button").forEach(function(b){b.addEventListener("click",function(){state.lang=b.dataset.l;store("topik-lang",state.lang);applyLang();});});
-document.querySelectorAll(".seg button").forEach(function(b){b.addEventListener("click",function(){state.q=b.dataset.q;$("answer").value=store("topik-draft-"+state.q)||SAMPLE[state.q];render();});});
+document.querySelectorAll("[data-q]").forEach(function(b){b.addEventListener("click",function(){state.q=b.dataset.q;$("answer").value=store("topik-draft-"+state.q)||SAMPLE[state.q];render();});});
 $("answer").addEventListener("input",render);
+document.querySelectorAll("[data-m]").forEach(function(b){b.addEventListener("click",function(){state.mode=b.dataset.m;render();});});
+$("btn-timer").addEventListener("click",function(){ if(timer.run){stopT();} else {timer.run=true;timer.h=setInterval(tick,1000);} render(); });
+$("btn-treset").addEventListener("click",function(){stopT();timer.left=3000;$("tm").textContent=fmt(timer.left);render();});
 $("cols").addEventListener("change",function(){state.cols=+this.value;render();});
 $("btn-sample").addEventListener("click",function(){$("answer").value=SAMPLE[state.q];state.p[state.q]=0;render();});
 $("btn-next").addEventListener("click",function(){state.p[state.q]++;$("answer").value="";render();});
