@@ -6,4 +6,4 @@ https://yeogreenji.github.io/topik-writing/
 
 Guides: [Q53 graph description](https://yeogreenji.github.io/topik-writing/q53-guide.html) · [Q54 essay structure](https://yeogreenji.github.io/topik-writing/q54-guide.html)
 
-Practice prompts with model answers: [TOPIK II Writing Q54 Practice Pack](https://jihyunan.gumroad.com/l/topik54)
+Practice prompts with model answers: [TOPIK II Writing Q54 Practice Pack](https://studioyeodan.gumroad.com/l/topik54)
